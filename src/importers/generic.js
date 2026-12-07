@@ -5,8 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-const ROLE = /^\s*(?:#{1,3}\s*)?\**\s*(usu[aá]rio|user|eu|voc[eê]|human|assistente|assistant|model|modelo|gemini|claude|ia|ai)\s*\**\s*[:：]?\s*\**\s*$/i;
-const ROLE_INLINE = /^\s*\**(usu[aá]rio|user|eu|voc[eê]|human|assistente|assistant|model|modelo|gemini|claude|ia|ai)\**\s*[:：]\s*(.*)$/i;
+const ROLE = /^\s*(?:#{1,3}\s*)?\**\s*(usu[aá]rio|user|eu|voc[eê]|human|assistente|assistant|model|modelo|gemini|claude|muse|meta ai|antigravity|ia|ai)\s*\**\s*[:：]?\s*\**\s*$/i;
+const ROLE_INLINE = /^\s*\**(usu[aá]rio|user|eu|voc[eê]|human|assistente|assistant|model|modelo|gemini|claude|muse|meta ai|antigravity|ia|ai)\**\s*[:：]\s*(.*)$/i;
 const isUser = (r) => /^(usu|user|eu|voc|human)/i.test(r);
 
 export function parseText(text) {

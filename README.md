@@ -24,7 +24,10 @@ node bin/memoria.js resume last --copy               # copia o pacote; cole na I
 node bin/memoria.js mcp-config                       # config MCP para os clientes
 ```
 
-Para o texto colado, marque os turnos com `Usuário:` / `Assistente:` (ou `User:` / `Model:` / `Gemini:`).
+IAs suportadas hoje: Claude Code (importador automático) e, por texto colado/arquivo, Gemini, Antigravity,
+Muse (Meta) e qualquer outra (`--source muse`). Não encontrei exportação de conversas nem MCP no Muse, então ele entra por colagem.
+
+Para o texto colado, marque os turnos com `Usuário:` / `Assistente:` (ou `User:` / `Model:` / `Gemini:` / `Muse:` / `Meta AI:`).
 Aceita também JSON `[{role, content}]`.
 
 ### MCP
