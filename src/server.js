@@ -26,7 +26,8 @@ export function toConversation(p) {
   return {
     id: crypto.createHash('sha1').update(`${p.source}:${p.chat}`).digest('hex'),
     source: String(p.source).slice(0, 30).replace(/[^a-z0-9-]/gi, ''),
-    title: String(p.title || p.chat).slice(0, 80),
+    title: String(p.title || `${p.source} - ${p.chat === 'principal' ? 'principal' : 'paralela ' + String(p.chat).replace('thread-', '').slice(0, 8)}`).slice(0, 80),
+    keepTitle: !p.title, // sem título novo: mantém o já salvo
     project: p.project ? String(p.project).slice(0, 60) : undefined,
     started: now, updated: now, messages, noShrink: true, keepStarted: true,
   };

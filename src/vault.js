@@ -96,6 +96,7 @@ export function saveConversation(vault, conv) {
     // Leitura parcial (ex.: página do chat sem rolar até o topo) nunca encolhe o que já foi salvo.
     if (conv.noShrink && conv.messages.length < (old.meta.messages || 0)) return { file, status: 'inalterado' };
     if (conv.keepStarted && old.meta.started) meta.started = old.meta.started;
+    if (conv.keepTitle && old.meta.title) meta.title = old.meta.title;
     meta.tags = [...new Set([...(old.meta.tags || []), ...meta.tags])];
   }
   fs.mkdirSync(path.dirname(file), { recursive: true });

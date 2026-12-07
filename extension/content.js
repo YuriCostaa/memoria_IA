@@ -13,8 +13,12 @@ function clean(t) {
 function extract() {
   const log = document.querySelector(LOG);
   if (!log) return null;
-  let chat = (document.querySelector('[data-testid="hatch-chat-switcher-trigger"]')?.innerText || '').trim().split('\n')[0] || 'principal';
-  if (chat === 'Conversas') chat = 'principal'; // cabeçalho genérico do chat principal; chats paralelos têm outro nome
+  // Chat principal: "/". Conversa paralela: "/thread/<uuid>" — o id da URL é a identidade estável.
+  const th = location.pathname.match(/\/thread\/([0-9a-f-]{36})/i);
+  const chat = th ? `thread-${th[1]}` : 'principal';
+  // Título vem da linha ativa na lista lateral (se o painel estiver aberto); senão o servidor mantém o título já salvo.
+  const row = document.querySelector('[data-testid="hatch-thread-row"][aria-current="page"]');
+  const rowTitle = row ? row.innerText.trim().split('\n')[0] : '';
   const messages = [];
   let day = '';
   for (const el of log.children) {
@@ -28,7 +32,7 @@ function extract() {
     text = clean(text);
     if (text) messages.push({ role, text, ts: day });
   }
-  return { source: 'muse', chat, title: `Muse - ${chat}`, messages };
+  return { source: 'muse', chat, title: rowTitle ? `Muse - ${rowTitle}` : '', messages };
 }
 
 let timer, last = '';
