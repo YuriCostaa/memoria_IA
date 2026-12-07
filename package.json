@@ -1,0 +1,10 @@
+{
+  "name": "memoria-ia",
+  "version": "0.1.0",
+  "description": "Memória local-first e open source para conversas de IA: importe do Claude/Gemini/etc., busque e continue de onde parou em qualquer PC ou IA.",
+  "type": "module",
+  "bin": { "memoria": "bin/memoria.js" },
+  "engines": { "node": ">=22.5" },
+  "scripts": { "test": "node --test test/" },
+  "license": "MIT"
+}
