@@ -41,7 +41,16 @@ $report.cofre = $Vault
 
 Step '6. MCP (memoria) no Claude Code e no Antigravity'
 if (Has claude) { if (-not ((claude mcp list 2>&1) -match 'memoria')) { claude mcp add --scope user memoria -- node $Mem mcp | Out-Host }; $report.claude_mcp = 'ok' } else { $report.claude_mcp = 'pulado (sem claude)' }
-if (Has agy)    { if (-not ((agy mcp list 2>&1) -match 'memoria'))    { agy mcp add memoria node $Mem mcp | Out-Host };           $report.agy_mcp = 'ok' }    else { $report.agy_mcp = 'pulado (sem agy)' }
+# Antigravity (CLI e IDE) leem o mesmo arquivo global. Gravamos nele direto: funciona mesmo sem o 'agy' no PATH.
+$mcpFile = Join-Path $env:USERPROFILE '.gemini\config\mcp_config.json'
+New-Item -ItemType Directory -Force (Split-Path $mcpFile) | Out-Null
+$cfg = if (Test-Path $mcpFile) { try { Get-Content $mcpFile -Raw -Encoding UTF8 | ConvertFrom-Json } catch { $null } } else { $null }
+if (-not $cfg) { $cfg = [pscustomobject]@{} }
+if (-not $cfg.PSObject.Properties['mcpServers']) { $cfg | Add-Member -NotePropertyName mcpServers -NotePropertyValue ([pscustomobject]@{}) }
+$entry = [pscustomobject]@{ command = 'node'; args = @($Mem, 'mcp'); disabled = $false }
+if ($cfg.mcpServers.PSObject.Properties['memoria']) { $cfg.mcpServers.memoria = $entry } else { $cfg.mcpServers | Add-Member -NotePropertyName memoria -NotePropertyValue $entry }
+[IO.File]::WriteAllText($mcpFile, ($cfg | ConvertTo-Json -Depth 10), (New-Object Text.UTF8Encoding $false))
+$report.antigravity_mcp = "ok ($mcpFile) - vale para CLI e IDE; reinicie o IDE"
 
 Step '7. Tarefas agendadas (sem LLM, sem gastar token)'
 $node = (Get-Command node).Source
