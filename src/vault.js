@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
+import { redact } from './redact.js';
 
 export const CONFIG_DIR = path.join(os.homedir(), '.memoria');
 const CONFIG_FILE = path.join(CONFIG_DIR, 'config.json');
@@ -80,6 +81,7 @@ export function findById(vault, source, id) {
 }
 
 export function saveConversation(vault, conv) {
+  conv = { ...conv, title: redact(conv.title), messages: conv.messages.map((m) => ({ ...m, text: redact(m.text) })) };
   const meta = {
     id: conv.id, source: conv.source, title: conv.title, project: conv.project,
     started: conv.started, updated: conv.updated, machine: machineName(),
