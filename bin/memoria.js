@@ -30,10 +30,44 @@ const HELP = `memoria — memória de IA local-first (cofre Markdown)
   memoria list [--source s] [--project p] [--limit n]
   memoria search <termos> [--source s] [--limit n]
   memoria resume <id|last|termos> [--turns 8] [--copy]   gera o pacote para continuar em qualquer IA
+  memoria sync-all                      importa Claude+Antigravity e sincroniza o git (sem LLM; use agendado)
   memoria sync                          commit do cofre no git (+ pull/push se houver remoto)
   memoria mcp                           servidor MCP (stdio)
   memoria mcp-config                    imprime o trecho de config MCP para colar nos clientes
 `;
+
+function importAll(v) {
+  const out = {};
+  for (const [nome, mod, finder, parser] of [
+    ['claude-code', claude, 'findSessions', 'parseSession'],
+    ['antigravity', antigravity, 'findTranscripts', 'parseTranscript'],
+  ]) {
+    const s = { novo: 0, atualizado: 0, inalterado: 0, erro: 0 };
+    try {
+      for (const f of mod[finder]()) {
+        try { const c = mod[parser](f); if (c) s[saveConversation(v, c).status]++; } catch { s.erro++; }
+      }
+    } catch { s.erro++; }
+    out[nome] = s;
+  }
+  return out;
+}
+
+function gitSync(v) {
+  const gitBin = ['git', 'C:\\Program Files\\Git\\bin\\git.exe'].find((g) => spawnSync(g, ['--version']).status === 0);
+  if (!gitBin) throw new Error('git não encontrado.');
+  const git = (...a) => spawnSync(gitBin, ['-C', v, ...a], { encoding: 'utf8' });
+  const log = [];
+  if (!fs.existsSync(path.join(v, '.git'))) { git('init', '-b', 'main'); log.push('repositório git criado'); }
+  git('add', '-A');
+  const c = git('-c', 'user.name=memoria-ia', '-c', 'user.email=memoria-ia@users.noreply.github.com', 'commit', '-q', '-m', `sync ${new Date().toISOString()}`);
+  log.push(c.status === 0 ? 'commit feito' : 'sem mudanças');
+  if (git('remote').stdout.trim()) {
+    const pl = git('pull', '--rebase', '--autostash'); log.push(pl.status === 0 ? 'pull ok' : 'pull FALHOU: ' + pl.stderr.trim().split('\n').pop());
+    const ps = git('push', '-u', 'origin', 'HEAD'); log.push(ps.status === 0 ? 'push ok' : 'push FALHOU: ' + ps.stderr.trim().split('\n').pop());
+  } else log.push('sem remoto (só local)');
+  return log.join(' · ');
+}
 
 const row = (r) => `${r.id.slice(0, 8)}  ${String(r.updated).slice(0, 10)}  ${r.source.padEnd(12)} ${(r.project || '-').padEnd(20).slice(0, 20)} ${r.title}${r.snip ? '\n          ' + r.snip.replace(/\s+/g, ' ') : ''}`;
 
@@ -89,20 +123,20 @@ try {
       else console.log(out);
       break;
     }
-    case 'sync': {
-      // Sincroniza o cofre via git: commit local + pull/push se houver remoto.
+    case 'sync': console.log(gitSync(vaultPath(flags.vault))); break;
+    case 'sync-all': {
+      // Sem LLM, sem rede (exceto push se houver remoto): importa tudo e sincroniza o git. Feito para rodar agendado.
       const v = vaultPath(flags.vault);
-      const gitBin = ['git', 'C:\\Program Files\\Git\\bin\\git.exe'].find((g) => spawnSync(g, ['--version']).status === 0);
-      if (!gitBin) throw new Error('git não encontrado.');
-      const git = (...a) => spawnSync(gitBin, ['-C', v, ...a], { encoding: 'utf8' });
-      if (!fs.existsSync(path.join(v, '.git'))) { git('init', '-b', 'main'); console.log('Repositório git criado no cofre.'); }
-      git('add', '-A');
-      const c = git('-c', 'user.name=memoria-ia', '-c', 'user.email=memoria-ia@users.noreply.github.com', 'commit', '-q', '-m', `sync ${new Date().toISOString()}`);
-      console.log(c.status === 0 ? 'Commit feito.' : 'Nada novo para commitar.');
-      if (git('remote').stdout.trim()) {
-        console.log('pull:', (git('pull', '--rebase', '--autostash').stderr || 'ok').trim().split('\n').pop());
-        console.log('push:', (git('push', '-u', 'origin', 'HEAD').stderr || 'ok').trim().split('\n').pop());
-      } else console.log('Sem remoto configurado: rode "git -C <cofre> remote add origin <url>" para sincronizar entre PCs.');
+      const lock = path.join(v, '.memoria', 'sync.lock');
+      fs.mkdirSync(path.dirname(lock), { recursive: true });
+      try { if (Date.now() - fs.statSync(lock).mtimeMs < 10 * 60e3) { console.log('já em execução'); break; } } catch {}
+      fs.writeFileSync(lock, String(process.pid));
+      try {
+        const res = importAll(v);
+        const line = `${new Date().toISOString()} ${JSON.stringify(res)} · ${gitSync(v)}`;
+        fs.appendFileSync(path.join(path.dirname(lock), 'sync.log'), line + '\n');
+        console.log(line);
+      } finally { fs.rmSync(lock, { force: true }); }
       break;
     }
     case 'mcp': serve(); break;
