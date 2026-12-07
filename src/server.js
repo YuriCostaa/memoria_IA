@@ -2,7 +2,9 @@
 // Só escuta em loopback, exige token e só aceita JSON. Não usa LLM nem rede externa.
 import http from 'node:http';
 import crypto from 'node:crypto';
-import { readConfig, writeConfig, vaultPath, saveConversation } from './vault.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { readConfig, writeConfig, vaultPath, saveConversation, CONFIG_DIR } from './vault.js';
 
 export const PORT = 47831;
 const MAX = 8 * 1024 * 1024;
@@ -34,7 +36,11 @@ export function serveBridge({ port = PORT } = {}) {
   const token = getToken();
   const vault = vaultPath();
   const srv = http.createServer((req, res) => {
-    const send = (code, obj) => { res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj)); };
+    const send = (code, obj) => {
+      try { fs.appendFileSync(path.join(CONFIG_DIR, 'bridge.log'), `${new Date().toISOString()} ${req.method} ${req.url} origin=${req.headers.origin || '-'} -> ${code} ${obj.status || obj.error || ''}\n`); } catch {}
+      res.writeHead(code, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(obj));
+    };
+    if (req.method === 'OPTIONS') return send(204, {});
     if (req.method === 'GET' && req.url === '/ping') return send(200, { ok: true, app: 'memoria-ia' });
     if (req.method !== 'POST' || req.url !== '/ingest') return send(404, { error: 'não encontrado' });
     if (req.headers['x-memoria-token'] !== token) return send(401, { error: 'token inválido' });
