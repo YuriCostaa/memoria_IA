@@ -28,6 +28,7 @@ const HELP = `memoria — memória de IA local-first (cofre Markdown)
   memoria list [--source s] [--project p] [--limit n]
   memoria search <termos> [--source s] [--limit n]
   memoria resume <id|last|termos> [--turns 8] [--copy]   gera o pacote para continuar em qualquer IA
+  memoria sync                          commit do cofre no git (+ pull/push se houver remoto)
   memoria mcp                           servidor MCP (stdio)
   memoria mcp-config                    imprime o trecho de config MCP para colar nos clientes
 `;
@@ -76,6 +77,22 @@ try {
       const out = handoff(f, { turns: +flags.turns || 8 });
       if (flags.copy) { spawnSync('clip', { input: out, encoding: 'utf8' }); console.error('Copiado para a área de transferência. Cole na outra IA.'); }
       else console.log(out);
+      break;
+    }
+    case 'sync': {
+      // Sincroniza o cofre via git: commit local + pull/push se houver remoto.
+      const v = vaultPath(flags.vault);
+      const gitBin = ['git', 'C:\\Program Files\\Git\\bin\\git.exe'].find((g) => spawnSync(g, ['--version']).status === 0);
+      if (!gitBin) throw new Error('git não encontrado.');
+      const git = (...a) => spawnSync(gitBin, ['-C', v, ...a], { encoding: 'utf8' });
+      if (!fs.existsSync(path.join(v, '.git'))) { git('init', '-b', 'main'); console.log('Repositório git criado no cofre.'); }
+      git('add', '-A');
+      const c = git('-c', 'user.name=memoria-ia', '-c', 'user.email=memoria-ia@users.noreply.github.com', 'commit', '-q', '-m', `sync ${new Date().toISOString()}`);
+      console.log(c.status === 0 ? 'Commit feito.' : 'Nada novo para commitar.');
+      if (git('remote').stdout.trim()) {
+        console.log('pull:', (git('pull', '--rebase', '--autostash').stderr || 'ok').trim().split('\n').pop());
+        console.log('push:', (git('push', '-u', 'origin', 'HEAD').stderr || 'ok').trim().split('\n').pop());
+      } else console.log('Sem remoto configurado: rode "git -C <cofre> remote add origin <url>" para sincronizar entre PCs.');
       break;
     }
     case 'mcp': serve(); break;

@@ -30,6 +30,12 @@ Muse (Meta) e qualquer outra (`--source muse`). Não encontrei exportação de c
 Para o texto colado, marque os turnos com `Usuário:` / `Assistente:` (ou `User:` / `Model:` / `Gemini:` / `Muse:` / `Meta AI:`).
 Aceita também JSON `[{role, content}]`.
 
+### Sincronizar entre PCs sem OneDrive (git)
+
+O cofre pode ser um repositório git próprio (`memoria sync` cria e commita). Para levar a outro PC:
+crie um repositório **privado** vazio no GitHub, rode `git -C <cofre> remote add origin <url>` e depois
+`memoria sync` em cada PC (faz commit, pull e push). Mantenha o remoto privado: as conversas podem ter dados sensíveis.
+
 ### MCP
 
 `memoria mcp-config` imprime o bloco `mcpServers` para colar no Claude (Code/Desktop), Gemini CLI,
