@@ -14,7 +14,8 @@ const RULES = [
 ];
 
 // "Senha: xyz", "password=xyz", "token: xyz" (valor com 6+ caracteres, sem espaços)
-const PAIR = /\b(senha|password|passwd|pwd|secret|token|api[_-]?key)(\s*[:=]\s*)(?!\[OCULTO\])(["']?)[^\s"']{6,}\3/gi;
+// Também pega variáveis compostas: MYSQL_PASSWORD="x", DB_PASS=..., API_TOKEN: ..., clientSecret=...
+const PAIR = /\b([A-Za-z0-9_]*(?:senha|password|passwd|pwd|secret|token|api[_-]?key)[A-Za-z0-9_]*)(\s*[:=]\s*)(?!\[OCULTO\])(["']?)[^\s"']{6,}\3/gi;
 
 export function redact(text) {
   if (!text) return text;
