@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { initVault, vaultPath, saveConversation } from '../src/vault.js';
 import * as claude from '../src/importers/claude.js';
 import * as generic from '../src/importers/generic.js';
+import * as antigravity from '../src/importers/antigravity.js';
 import { search, list, resolve, sync } from '../src/index.js';
 import { handoff } from '../src/handoff.js';
 import { serve } from '../src/mcp.js';
@@ -23,6 +24,7 @@ const HELP = `memoria — memória de IA local-first (cofre Markdown)
 
   memoria init <pasta>                  cria/configura o cofre (sincronize a pasta com OneDrive/Syncthing/Git)
   memoria import claude [--path dir]    importa sessões do Claude Code (idempotente)
+  memoria import antigravity            importa conversas do Antigravity (agy/IDE)
   memoria import file <arq> --source gemini|antigravity|chatgpt [--title t] [--project p]
   memoria import clipboard --source gemini [--title t]   (Windows: lê a área de transferência)
   memoria list [--source s] [--project p] [--limit n]
@@ -53,6 +55,14 @@ try {
           stats[saveConversation(v, conv).status]++;
         }
         console.log('Claude Code:', stats);
+      } else if (what === 'antigravity') {
+        const stats = { novo: 0, atualizado: 0, inalterado: 0, vazio: 0 };
+        for (const f of antigravity.findTranscripts(flags.path)) {
+          const conv = antigravity.parseTranscript(f);
+          if (!conv) { stats.vazio++; continue; }
+          stats[saveConversation(v, conv).status]++;
+        }
+        console.log('Antigravity:', stats);
       } else if (what === 'file' || what === 'clipboard') {
         let conv;
         if (what === 'file') {
@@ -64,7 +74,7 @@ try {
         }
         const r = saveConversation(v, conv);
         console.log(`${r.status}: ${r.file}`);
-      } else throw new Error('Use: import claude | import file <arq> | import clipboard');
+      } else throw new Error('Use: import claude | import antigravity | import file <arq> | import clipboard');
       console.log('Índice:', sync(v).changed, 'alterações');
       break;
     }
