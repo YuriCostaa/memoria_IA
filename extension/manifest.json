@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "memoria-ia bridge",
+  "version": "0.1.0",
+  "description": "Envia suas conversas do Muse (muse.ai) para o cofre local do memoria-ia. Só fala com 127.0.0.1.",
+  "permissions": [],
+  "host_permissions": ["https://muse.ai/*", "http://127.0.0.1:47831/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["https://muse.ai/*"], "js": ["content.js"], "run_at": "document_idle" }
+  ],
+  "action": { "default_title": "memoria-ia bridge" }
+}

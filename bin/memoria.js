@@ -10,6 +10,7 @@ import * as antigravity from '../src/importers/antigravity.js';
 import { search, list, resolve, sync } from '../src/index.js';
 import { handoff } from '../src/handoff.js';
 import { serve } from '../src/mcp.js';
+import { serveBridge, getToken, PORT } from '../src/server.js';
 
 const [cmd, ...rest] = process.argv.slice(2);
 const flags = {}, pos = [];
@@ -32,6 +33,8 @@ const HELP = `memoria — memória de IA local-first (cofre Markdown)
   memoria resume <id|last|termos> [--turns 8] [--copy]   gera o pacote para continuar em qualquer IA
   memoria sync-all                      importa Claude+Antigravity e sincroniza o git (sem LLM; use agendado)
   memoria sync                          commit do cofre no git (+ pull/push se houver remoto)
+  memoria serve                         servidor local (127.0.0.1) que recebe conversas da extensão do navegador
+  memoria bridge-install                gera a config da extensão (extension/) e mostra como carregar no Chrome
   memoria mcp                           servidor MCP (stdio)
   memoria mcp-config                    imprime o trecho de config MCP para colar nos clientes
 `;
@@ -137,6 +140,14 @@ try {
         fs.appendFileSync(path.join(path.dirname(lock), 'sync.log'), line + '\n');
         console.log(line);
       } finally { fs.rmSync(lock, { force: true }); }
+      break;
+    }
+    case 'serve': serveBridge(); break;
+    case 'bridge-install': {
+      // Gera extension/config.js com o token (fora do git) e mostra como carregar no Chrome.
+      const ext = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'extension');
+      fs.writeFileSync(path.join(ext, 'config.js'), `self.MEMORIA = ${JSON.stringify({ port: PORT, token: getToken() })};\n`);
+      console.log(`Extensão pronta em: ${ext}\nChrome -> chrome://extensions -> ativar "Modo do desenvolvedor" -> "Carregar sem compactação" -> escolha essa pasta.`);
       break;
     }
     case 'mcp': serve(); break;

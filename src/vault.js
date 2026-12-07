@@ -92,7 +92,10 @@ export function saveConversation(vault, conv) {
   const file = existing || convPath(vault, conv);
   if (existing) {
     const old = parse(fs.readFileSync(existing, 'utf8'));
-    if ((old.meta.messages || 0) >= conv.messages.length && old.meta.updated >= conv.updated) return { file, status: 'inalterado' };
+    if (old.body === body.trim()) return { file, status: 'inalterado' };
+    // Leitura parcial (ex.: página do chat sem rolar até o topo) nunca encolhe o que já foi salvo.
+    if (conv.noShrink && conv.messages.length < (old.meta.messages || 0)) return { file, status: 'inalterado' };
+    if (conv.keepStarted && old.meta.started) meta.started = old.meta.started;
     meta.tags = [...new Set([...(old.meta.tags || []), ...meta.tags])];
   }
   fs.mkdirSync(path.dirname(file), { recursive: true });
