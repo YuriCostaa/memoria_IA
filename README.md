@@ -1,4 +1,8 @@
-# memoria-ia
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./assets/banner-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="./assets/banner-light.svg">
+  <img alt="memoria-ia" src="./assets/banner-dark.svg" width="100%">
+</picture>
 
 Memória **local-first e open source** para suas conversas com IAs. Pense num Obsidian para chats:
 tudo vira Markdown numa pasta sua, com busca full-text, e qualquer IA (Claude, Gemini, Antigravity...)
